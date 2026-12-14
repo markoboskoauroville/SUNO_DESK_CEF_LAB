@@ -374,7 +374,8 @@ typedef void (^CEFDevToolsDone)(NSString *_Nullable json, NSString *_Nullable er
     params = v->GetDictionary();
   }
   int mid = ++gNextMessageId;
-  _pending[@(mid)] = completion ? [completion copy] : ^(NSString *a, NSString *b) {};
+  CEFDevToolsDone done = completion ? (CEFDevToolsDone)[completion copy] : (CEFDevToolsDone)^(NSString *a, NSString *b) {};
+  _pending[@(mid)] = done;
   _browser->GetHost()->ExecuteDevToolsMethod(mid, method.UTF8String, params);
 }
 

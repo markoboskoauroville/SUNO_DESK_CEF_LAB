@@ -18,13 +18,20 @@ jobs:
       - name: Resolve CEF
         id: cef
         run: python3 tools/resolve_cef.py >> "$GITHUB_OUTPUT"; cat "$GITHUB_OUTPUT"
-      - name: Cache CEF
-        uses: actions/cache@v4
+      - name: Restore CEF
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/cef-dist
           key: cef-macosarm64-${{ steps.cef.outputs.version }}-wrapper1
       - name: CEF distribution + libcef_dll_wrapper
         run: ./fetch_cef.sh "${{ steps.cef.outputs.file }}" "${{ steps.cef.outputs.sha1 }}" "$HOME/cef-dist"
+      - name: Save CEF
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/cef-dist
+          key: cef-macosarm64-${{ steps.cef.outputs.version }}-wrapper1
       - name: Build
         run: SIGN=- CEF_ROOT="$HOME/cef-dist/root" ./build_cef_app.sh
       - name: Pack

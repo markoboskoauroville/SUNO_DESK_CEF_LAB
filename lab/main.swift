@@ -2,7 +2,7 @@
 // Suno Groq Desk's Suno pane. Built only by GitHub Actions (build_cef_app.sh).
 import AppKit
 
-let VERSION = 1
+let VERSION = 2
 
 let app = CEFApplication.shared
 let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

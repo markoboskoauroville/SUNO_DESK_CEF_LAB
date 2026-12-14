@@ -42,6 +42,13 @@ final class LabDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, CEFW
         bar.spacing = 6
         bar.edgeInsets = NSEdgeInsets(top: 6, left: 8, bottom: 2, right: 8)
         urlField.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        // Long URLs and results must never widen the window.
+        for f in [urlField, resultField] {
+            f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            f.cell?.usesSingleLineMode = true
+            f.cell?.lineBreakMode = .byTruncatingTail
+        }
+        window.contentMinSize = NSSize(width: 640, height: 400)
         let resultBar = NSStackView(views: [resultField])
         resultBar.edgeInsets = NSEdgeInsets(top: 0, left: 10, bottom: 4, right: 10)
 
@@ -110,7 +117,7 @@ final class LabDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, CEFW
     func cefWebView(_ v: CEFWebView, didChangeURL url: String) { urlField.stringValue = url }
     func cefWebView(_ v: CEFWebView, didChangeTitle title: String) { window.title = "SGD CEF Lab v\(VERSION): \(title)" }
     func cefWebView(_ v: CEFWebView, didFinishLoadWithStatus s: Int) {
-        if !autoTestDone {
+        if !autoTestDone, let u = v.currentURL, u.hasPrefix("http") {
             autoTestDone = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.evalTest() }
         }

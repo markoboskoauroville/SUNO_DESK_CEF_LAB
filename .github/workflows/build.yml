@@ -1,0 +1,39 @@
+# The CEF lab: CEF downloaded and libcef_dll_wrapper built ON THE RUNNER (cached by CEF version),
+# then the Swift app + ObjC++ bridge + helpers, ad-hoc signed, released as lab-vN (Latest).
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  APP: "SGD CEF Lab"
+  VERSION_FILE: lab/main.swift
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve CEF
+        id: cef
+        run: python3 tools/resolve_cef.py >> "$GITHUB_OUTPUT"; cat "$GITHUB_OUTPUT"
+      - name: Cache CEF
+        uses: actions/cache@v4
+        with:
+          path: ~/cef-dist
+          key: cef-macosarm64-${{ steps.cef.outputs.version }}-wrapper1
+      - name: CEF distribution + libcef_dll_wrapper
+        run: ./fetch_cef.sh "${{ steps.cef.outputs.file }}" "${{ steps.cef.outputs.sha1 }}" "$HOME/cef-dist"
+      - name: Build
+        run: SIGN=- CEF_ROOT="$HOME/cef-dist/root" ./build_cef_app.sh
+      - name: Pack
+        run: cd build && ditto -c -k --sequesterRsrc --keepParent "$APP.app" app.zip && ls -la app.zip
+      - name: Release (Latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(sed -n 's/^let VERSION = \([0-9]*\)/\1/p' "$VERSION_FILE")
+          N="CEF ${{ steps.cef.outputs.version }}"
+          if gh release view "lab-v$V" >/dev/null 2>&1; then gh release upload "lab-v$V" build/app.zip --clobber
+          else gh release create "lab-v$V" build/app.zip --target "$GITHUB_SHA" --latest --title "lab v$V" --notes "$N"; fi
